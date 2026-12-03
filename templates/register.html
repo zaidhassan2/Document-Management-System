@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Create Account - SDMS{% endblock %}
+{% block shell %}
+<div class="auth-shell">
+  <section class="auth-brand-panel" aria-hidden="true">
+    <div class="auth-watermark">
+      <svg width="420" height="420" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2L3 5.5v6.2c0 5.3 3.8 10.2 9 11.3 5.2-1.1 9-6 9-11.3V5.5L12 2z"></path>
+      </svg>
+    </div>
+    <div class="auth-brand-inner">
+      <svg class="auth-illustration" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="44" y="54" width="116" height="106" rx="14" transform="rotate(8 102 107)" fill="#1E88E5" stroke="#64B5F6" stroke-width="2.5"></rect>
+        <rect x="46" y="32" width="96" height="114" rx="10" transform="rotate(-6 94 89)" fill="#FFFFFF"></rect>
+        <rect x="57" y="46" width="52" height="10" rx="4" transform="rotate(-6 83 51)" fill="#0B63CE"></rect>
+        <rect x="59" y="64" width="68" height="6" rx="3" transform="rotate(-6 93 67)" fill="#CBD5E1"></rect>
+        <rect x="61" y="76" width="58" height="6" rx="3" transform="rotate(-6 90 79)" fill="#CBD5E1"></rect>
+        <rect x="63" y="88" width="46" height="6" rx="3" transform="rotate(-6 86 91)" fill="#E2E8F0"></rect>
+        <circle cx="110" cy="116" r="18" fill="#E0F2FE" stroke="#0B63CE" stroke-width="3"></circle>
+        <rect x="103" y="114" width="14" height="10" rx="2" fill="#0B63CE"></rect>
+        <path d="M106 114v-3a4 4 0 0 1 8 0v3" stroke="#0B63CE" stroke-width="2.4" stroke-linecap="round"></path>
+        <path d="M40 105 L96 146 L160 112 L152 162 C150 168 144 172 138 171 L46 158 C40 157 36 151 37 145 Z" fill="#1565C0" opacity="0.94"></path>
+      </svg>
+
+      <h1 class="auth-hero-title">Create Your Private Vault</h1>
+      <p class="auth-hero-sub">Zero-Trust Storage with Personal RSA Keys</p>
+      <p class="auth-hero-desc">
+        Your personal RSA key pair is generated on signup and protected with scrypt key derivation.
+        Only authorized users can unwrap document keys.
+      </p>
+    </div>
+  </section>
+
+  <section class="auth-form-panel">
+    <div class="auth-card">
+      <div class="auth-logo-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="8.5" cy="7" r="4"></circle>
+          <line x1="20" y1="8" x2="20" y2="14"></line>
+          <line x1="23" y1="11" x2="17" y2="11"></line>
+        </svg>
+      </div>
+      <h2 class="auth-heading">CREATE ACCOUNT</h2>
+      <p class="auth-subtext">Set up your encrypted document workspace.</p>
+
+      {% for m in get_flashed_messages() %}
+      <div class="alert alert-flash" role="alert">
+        <span class="info-callout-icon" aria-hidden="true">i</span>
+        <div>{{ m }}</div>
+      </div>
+      {% endfor %}
+
+      <div class="info-callout mb-md">
+        <span class="info-callout-icon" aria-hidden="true">i</span>
+        <div>
+          A personal RSA key pair is generated; the private key is encrypted with a key derived from your password.
+          <strong>If you lose the password, your documents cannot be recovered.</strong>
+        </div>
+      </div>
+
+      <form method="post">
+        {{ csrf_field() }}
+        <div class="form-group">
+          <label class="form-label" for="regUsername">Username<span class="req">*</span></label>
+          <input id="regUsername" class="form-control" name="username" placeholder="3-32 letters, digits or _" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="regPassword">Password<span class="req">*</span></label>
+          <div class="pw-wrap">
+            <input id="regPassword" class="form-control" name="password" type="password" placeholder="Minimum 10 characters" required autocomplete="new-password">
+            <button type="button" class="pw-toggle" data-toggle-pw="regPassword" aria-label="Show password" aria-pressed="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block mt-sm">CREATE ACCOUNT</button>
+      </form>
+
+      <div class="auth-switch">
+        Already have an account? <a href="{{ url_for('login') }}">Back to Login</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

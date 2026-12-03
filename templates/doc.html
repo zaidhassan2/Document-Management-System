@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - SDMS{% endblock %}
+{% block body %}
+<a href="{{ url_for('dashboard') }}" class="breadcrumb">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="15 18 9 12 15 6"></polyline>
+  </svg>
+  Back to My Documents
+</a>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">
+        Your role: <b>{{ acc['role'] }}</b> &middot; version {{ doc['version'] }} &middot; {{ doc['size'] }} bytes &middot; last written by <b>{{ signer }}</b> at {{ doc['updated_at']|dt }}
+      </p>
+    </div>
+    <span class="badge badge-{{ acc['role'] }}">{{ acc['role']|capitalize }}</span>
+  </div>
+
+  <div class="security-steps">
+    <span class="badge badge-ok">Encrypted (AES-256-GCM)</span>
+    <span class="step-sep">&rsaquo;</span>
+    <span class="badge badge-blue">Signed (RSA-PSS by {{ signer }})</span>
+    <span class="step-sep">&rsaquo;</span>
+    <span class="badge badge-neutral">Version {{ doc['version'] }}</span>
+  </div>
+
+  <div class="info-callout">
+    <span class="info-callout-icon" aria-hidden="true">i</span>
+    <div>
+      <div><strong>Document ID:</strong> <code>{{ doc['id'] }}</code></div>
+      <div class="mt-sm"><strong>SHA-256 of plaintext:</strong> <code>{{ doc['pt_sha256'] }}</code></div>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <a href="{{ url_for('download', doc_id=doc['id']) }}" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      DOWNLOAD (DECRYPTED)
+    </a>
+
+    <form method="post" action="{{ url_for('verify_doc', doc_id=doc['id']) }}" class="inline-form">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-outline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="M9 12l2 2 4-4"></path>
+        </svg>
+        VERIFY INTEGRITY
+      </button>
+    </form>
+
+    {% if acc['role'] == 'owner' %}
+    <form method="post" action="{{ url_for('delete', doc_id=doc['id']) }}" class="inline-form" data-confirm="Permanently delete this document and destroy all wrapped keys?">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-danger-outline">DELETE DOCUMENT</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% if acc['role'] in ('owner', 'editor') %}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">01</span>
+      Upload New Version
+    </h2>
+    <span class="badge badge-neutral">Current: v{{ doc['version'] }}</span>
+  </div>
+  <p class="text-muted mb-md">
+    Uploading a new version re-encrypts the updated file under AAD binding <code>{{ doc['id'] }}|{{ doc['version'] + 1 }}</code> and re-signs it with your key.
+  </p>
+  <form method="post" action="{{ url_for('update', doc_id=doc['id']) }}" enctype="multipart/form-data">
+    {{ csrf_field() }}
+    <div class="upload-zone">
+      <input type="file" name="file" class="file-input" required>
+      <button type="submit" class="btn btn-primary">UPLOAD NEW VERSION</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if acc['role'] == 'owner' %}
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">02</span>
+      Sharing &amp; Access Control
+    </h2>
+    <span class="text-muted">{{ shares|length }} active share{{ '' if shares|length == 1 else 's' }}</span>
+  </div>
+
+  <form method="post" action="{{ url_for('share', doc_id=doc['id']) }}" class="form-row-inline mb-md">
+    {{ csrf_field() }}
+    <div class="form-group">
+      <label class="form-label" for="shareUser">Recipient Username<span class="req">*</span></label>
+      <input id="shareUser" class="form-control" name="username" placeholder="Username" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="shareRole">Permission Role<span class="req">*</span></label>
+      <select id="shareRole" class="form-control" name="role">
+        <option value="viewer">viewer</option>
+        <option value="editor">editor</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="shareHours">Expires in Hours (0 = never)</label>
+      <input id="shareHours" class="form-control" name="hours" type="number" min="0" max="720" placeholder="0 = never">
+    </div>
+    <button type="submit" class="btn btn-primary">SHARE ACCESS</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Expires</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shares %}
+        <tr>
+          <td class="fw-600">{{ s['username'] }}</td>
+          <td><span class="badge badge-{{ s['role'] }}">{{ s['role'] }}</span></td>
+          <td>{{ s['expires_at']|dt }}</td>
+          <td>
+            <form method="post" action="{{ url_for('revoke', doc_id=doc['id']) }}" class="inline-form">
+              {{ csrf_field() }}
+              <input type="hidden" name="user_id" value="{{ s['user_id'] }}">
+              <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="text-muted">Not shared with any other users.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">03</span>
+      Activity on This Document
+    </h2>
+    <span class="badge badge-neutral">Recent 15 events</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Outcome</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td>{{ h['ts'] }}</td>
+          <td class="fw-600">{{ h['actor'] }}</td>
+          <td><code>{{ h['action'] }}</code></td>
+          <td>
+            <span class="badge {{ 'badge-ok' if h['outcome'] == 'ok' else 'badge-bad' }}">{{ h['outcome'] }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="text-muted">No recorded activity yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}My Documents - SDMS{% endblock %}
+{% block body %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Welcome, {{ g.user['username'] }}</h1>
+    <p class="page-subtitle">Encrypt, verify, and manage your confidential documents in one place.</p>
+  </div>
+  <span class="badge badge-ok">AES-256-GCM Encrypted Vault</span>
+</div>
+
+<div class="grid-2">
+  <section class="card" id="upload-card">
+    <div class="card-header">
+      <h2 class="card-title">
+        <span class="section-num">01</span>
+        Upload &amp; Encrypt Document
+      </h2>
+      <span class="badge badge-blue">Max 10 MB</span>
+    </div>
+    <p class="text-muted mb-md">
+      Files are encrypted with a unique random AES-256-GCM key and signed with your RSA private key before storage.
+    </p>
+    <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data">
+      {{ csrf_field() }}
+      <div class="upload-zone">
+        <input type="file" name="file" class="file-input" required>
+        <button type="submit" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          ENCRYPT &amp; UPLOAD
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Vault Overview</h2>
+      <span class="badge badge-neutral">{{ g.user['role']|capitalize }}</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-value">{{ docs|length }}</div>
+        <div class="stat-label">Accessible Documents</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value">{{ docs|selectattr('my_role', 'equalto', 'owner')|list|length }}</div>
+        <div class="stat-label">Owned by You</div>
+      </div>
+    </div>
+    <div class="info-callout mt-md">
+      <span class="info-callout-icon" aria-hidden="true">i</span>
+      <div>Every document title and payload is encrypted; filenames never appear in plaintext on disk.</div>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">02</span>
+      My Document Vault
+    </h2>
+    <span class="text-muted">{{ docs|length }} item{{ '' if docs|length == 1 else 's' }}</span>
+  </div>
+
+  {% if docs %}
+  <div class="doc-grid">
+    {% for d in docs %}
+    <article class="doc-card">
+      <div>
+        <div class="doc-card-top">
+          <div class="doc-card-title-wrap">
+            <div class="doc-file-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M9 15l2 2 4-4"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 class="doc-title">
+                <a href="{{ url_for('doc_view', doc_id=d.id) }}">{{ d.title }}</a>
+              </h3>
+              <div class="text-sm text-muted">Version {{ d.version }}</div>
+            </div>
+          </div>
+          <span class="badge badge-{{ d.my_role }}">{{ d.my_role|capitalize }}</span>
+        </div>
+
+        <div class="doc-meta-list mt-md">
+          <div>
+            <span class="doc-meta-label">Owner</span>
+            <span class="doc-meta-val">{{ d.owner }}</span>
+          </div>
+          <div>
+            <span class="doc-meta-label">Size</span>
+            <span class="doc-meta-val">{{ d.size }} B</span>
+          </div>
+          <div>
+            <span class="doc-meta-label">Version</span>
+            <span class="doc-meta-val">v{{ d.version }}</span>
+          </div>
+          <div>
+            <span class="doc-meta-label">Expires</span>
+            <span class="doc-meta-val">{{ d.exp|dt }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-card-actions">
+        <a href="{{ url_for('download', doc_id=d.id) }}" class="btn-icon" title="Download decrypted copy" aria-label="Download {{ d.title }}">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </a>
+        <a href="{{ url_for('doc_view', doc_id=d.id) }}" class="btn btn-primary btn-sm">OPEN DOCUMENT</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="fw-600">No documents yet.</div>
+    <div class="text-sm mt-sm">Upload your first file above to encrypt and store it in your vault.</div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card" id="security-card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">03</span>
+      Key &amp; Password Management
+    </h2>
+    <span class="badge badge-neutral">scrypt Protected</span>
+  </div>
+  <p class="text-muted mb-md">
+    Changing your password re-wraps your personal RSA private key without needing to re-encrypt existing documents.
+  </p>
+  <form method="post" action="{{ url_for('change_password') }}" class="form-row-inline">
+    {{ csrf_field() }}
+    <div class="form-group">
+      <label class="form-label" for="oldPw">Current Password<span class="req">*</span></label>
+      <div class="pw-wrap">
+        <input id="oldPw" class="form-control" type="password" name="old" placeholder="Current password" required>
+        <button type="button" class="pw-toggle" data-toggle-pw="oldPw" aria-label="Show password" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="newPw">New Password (min 10 chars)<span class="req">*</span></label>
+      <div class="pw-wrap">
+        <input id="newPw" class="form-control" type="password" name="new" placeholder="New password (min 10)" required>
+        <button type="button" class="pw-toggle" data-toggle-pw="newPw" aria-label="Show password" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">UPDATE PASSWORD</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Log In - SDMS{% endblock %}
+{% block shell %}
+<div class="auth-shell">
+  <section class="auth-brand-panel" aria-hidden="true">
+    <div class="auth-watermark">
+      <svg width="420" height="420" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2L3 5.5v6.2c0 5.3 3.8 10.2 9 11.3 5.2-1.1 9-6 9-11.3V5.5L12 2z"></path>
+      </svg>
+    </div>
+    <div class="auth-brand-inner">
+      <svg class="auth-illustration" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Back envelope sleeve -->
+        <rect x="44" y="54" width="116" height="106" rx="14" transform="rotate(8 102 107)" fill="#1E88E5" stroke="#64B5F6" stroke-width="2.5"></rect>
+        <!-- Sealed document sheet -->
+        <rect x="46" y="32" width="96" height="114" rx="10" transform="rotate(-6 94 89)" fill="#FFFFFF"></rect>
+        <!-- Header stripe on document -->
+        <rect x="57" y="46" width="52" height="10" rx="4" transform="rotate(-6 83 51)" fill="#0B63CE"></rect>
+        <rect x="59" y="64" width="68" height="6" rx="3" transform="rotate(-6 93 67)" fill="#CBD5E1"></rect>
+        <rect x="61" y="76" width="58" height="6" rx="3" transform="rotate(-6 90 79)" fill="#CBD5E1"></rect>
+        <rect x="63" y="88" width="46" height="6" rx="3" transform="rotate(-6 86 91)" fill="#E2E8F0"></rect>
+        <!-- Official cryptographic seal badge -->
+        <circle cx="110" cy="116" r="18" fill="#E0F2FE" stroke="#0B63CE" stroke-width="3"></circle>
+        <path d="M103 116l5 5 10-10" stroke="#0B63CE" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        <!-- Front envelope flap -->
+        <path d="M40 105 L96 146 L160 112 L152 162 C150 168 144 172 138 171 L46 158 C40 157 36 151 37 145 Z" fill="#1565C0" opacity="0.94"></path>
+      </svg>
+
+      <h1 class="auth-hero-title">Secure Your Documents with Ease</h1>
+      <p class="auth-hero-sub">Encrypt, Manage, and Share Your Files Effortlessly</p>
+      <p class="auth-hero-desc">
+        Simplify your confidential document workflows. Every file is encrypted with AES-256-GCM,
+        protected by per-user RSA keys, and verified by an append-only audit log.
+      </p>
+    </div>
+  </section>
+
+  <section class="auth-form-panel">
+    <div class="auth-card">
+      <div class="auth-logo-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="M9 12l2 2 4-4"></path>
+        </svg>
+      </div>
+      <h2 class="auth-heading">LOG IN</h2>
+      <p class="auth-subtext">Welcome Back! Please enter your credentials.</p>
+
+      {% for m in get_flashed_messages() %}
+      <div class="alert alert-flash" role="alert">
+        <span class="info-callout-icon" aria-hidden="true">i</span>
+        <div>{{ m }}</div>
+      </div>
+      {% endfor %}
+
+      <form method="post">
+        {{ csrf_field() }}
+        <div class="form-group">
+          <label class="form-label" for="loginUsername">Username<span class="req">*</span></label>
+          <input id="loginUsername" class="form-control" name="username" placeholder="Username" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Password<span class="req">*</span></label>
+          <div class="pw-wrap">
+            <input id="loginPassword" class="form-control" name="password" type="password" placeholder="Password" required autocomplete="current-password">
+            <button type="button" class="pw-toggle" data-toggle-pw="loginPassword" aria-label="Show password" aria-pressed="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block mt-sm">LOG IN</button>
+      </form>
+
+      <div class="auth-switch">
+        Don't have an account? <a href="{{ url_for('register') }}">Create Account</a>
+      </div>
+
+      <div class="auth-trust-bar">
+        <span>AES-256-GCM</span>
+        <span>&bull;</span>
+        <span>RSA-OAEP Key Wrapping</span>
+        <span>&bull;</span>
+        <span>HMAC Audit Chain</span>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+
+==============================================================================
+T1  Unauthorized document access
+==============================================================================
+Threat: mallory (no ACL entry) reads alice's confidential document.  Asset: document contents.
+  [PASS] view page -> 404  -> 404
+  [PASS] download -> 404 and no plaintext in body  -> 404
+  [PASS] verify -> 404  -> 404
+  [PASS] alice can still download
+  [PASS] denied attempts audited
+
+==============================================================================
+T2  Identifier manipulation (IDOR)
+==============================================================================
+Threat: mallory edits the document id in requests.  Asset: other users' documents.
+  alice's id: 35379577-669a-4f34-b9f1-565f041430b0  (UUID4, random)  mallory's id: ddda4506-afbd-41ff-9bed-0559d981ed81
+  [PASS] GET /doc/1/download  -> 404
+  [PASS] GET /doc/2/download  -> 404
+  [PASS] GET /doc/0/download  -> 404
+  [PASS] GET /doc/../35379577-669a-4f34-b9f1-565f041430b0/download  -> 404
+  [PASS] GET /doc/35379577-669A-4F34-B9F1-565F041430B0/download  -> 404
+  [PASS] GET /doc/35379577-669a-4f34-b9f1-565f041430b0/download  -> 404
+  [PASS] GET /doc/' OR '1'='1/download  -> 404
+  [PASS] POST /doc/<alice>/update  -> 404
+  [PASS] POST /doc/<alice>/delete  -> 404
+  [PASS] POST /doc/<alice>/share  -> 404
+  [PASS] POST /doc/<alice>/revoke  -> 404
+  [PASS] alice's document untouched
+
+==============================================================================
+T3  Storage exposure (attacker copies storage/ folder and database file)
+==============================================================================
+Threat: offline theft of disk.  Asset: confidentiality of stored data.
+  [PASS] plaintext marker absent from ciphertext file
+  [PASS] filename (incl. <script>) absent from DB file
+  ciphertext file name : 0f256109274f45fb8fd122b14ceddaaf.bin   (random, unrelated to document id)
+  ciphertext length    : 75 bytes = 12 nonce + 47 data + 16 GCM tag
+  first 32 bytes (hex) : c8fea27b203b3fcbb06f0c4a5a3269b8417fc33871291df5596153d827530b1e
+  alice enc_priv_key   : EF1C7C70DE80829B96C94C553A6F66021187BAF2F776647E...  (AES-GCM under scrypt(password))
+  [PASS] decryption with wrong key fails (InvalidTag)
+  CAN be learned : file count, sizes, timestamps, usernames, owner/share graph, public keys, roles, audit metadata.
+  CANNOT be learned: contents, filenames, document keys, private keys (need a user's password).
+
+==============================================================================
+T4  Document modification outside the application
+==============================================================================
+Threat: attacker with disk write access alters / swaps stored ciphertext.  Asset: integrity.
+  [PASS] (a) 1-bit flip, file only -> 409  -> 409
+  [PASS] (a) admin keyless scan flags it
+  [PASS] (b) attacker also fixes DB hash -> GCM tag still fails  -> 409
+  [PASS] (c) swap in another doc's valid ciphertext (hash patched) -> AAD binding rejects  -> 409
+  [PASS] (d) restoring original -> OK again
+  [PASS] integrity failures audited
+
+==============================================================================
+T5  Privilege misuse
+==============================================================================
+Threat: viewer / normal user performs operations above their role.
+  [PASS] share to bob as viewer (owner action)
+  [PASS] viewer bob POST /update -> 403  -> 403
+  [PASS] viewer bob POST /delete -> 403  -> 403
+  [PASS] viewer bob POST /share -> 403  -> 403
+  [PASS] viewer bob POST /revoke -> 403  -> 403
+  [PASS] normal user -> /admin = 403
+  [PASS] normal user -> /admin/audit = 403
+  [PASS] admin cannot read alice's document (404, no wrapped key)
+  [PASS] document unchanged
+
+==============================================================================
+T6  Permission revocation + expiry
+==============================================================================
+Threat: bob keeps using a share after it was withdrawn.
+  [PASS] bob downloads before revoke
+  [PASS] bob download after revoke -> 404
+  [PASS] bob page after revoke -> 404
+  [PASS] key rotated (version bumped)
+  [PASS] alice still reads after rotation
+  [PASS] bob's previously unwrapped DEK cannot open the re-encrypted file
+  LIMITATION: bob's earlier download (47 bytes) is still on his machine - revocation cannot recall copies.
+  [PASS] time-limited share works
+  [PASS] after expiry -> 404
+
+==============================================================================
+T7  Audit tampering
+==============================================================================
+Threat: attacker (or malicious admin) edits/deletes audit records.
+  [PASS] layer 1: 'UPDATE audit_log SET actor='nobody'' blocked by trigger  -> audit_log is append-only
+  [PASS] layer 1: 'DELETE FROM audit_log' blocked by trigger  -> audit_log is append-only
+  [PASS] intact log verifies as OK  -> {'ok': True, 'checked': 46, 'bad_seq': None, 'reason': 'chain intact'}
+  [PASS] layer 2 (a): triggers dropped, row edited -> detected  -> {'ok': False, 'checked': 4, 'bad_seq': 5, 'reason': 'entry content modified (HMAC mismatch)'}
+  [PASS] layer 2 (b): triggers dropped, middle row deleted -> detected  -> {'ok': False, 'checked': 6, 'bad_seq': 8, 'reason': 'chain broken (entry deleted or reordered)'}
+  [PASS] layer 3 (c): last row deleted (tail truncation) -> detected by anchor  -> {'ok': False, 'checked': 45, 'bad_seq': None, 'reason': 'tail truncated (head differs from anchor)'}
+  Attacker without the server's audit key cannot recompute valid HMACs, so edits cannot be 'repaired'.
+  [PASS] admin UI banner shows TAMPERING DETECTED
+
+==============================================================================
+T8  Additional tests (course topics: CSRF, SQLi, XSS, brute force)
+==============================================================================
+  [PASS] CSRF: POST without token -> 400
+  [PASS] CSRF: authenticated delete without token -> 400, doc survives
+  [PASS] SQLi: classic payload in username -> no login
+  [PASS] SQLi: table still intact
+  [PASS] XSS: <script> in filename neutralised (sanitised + auto-escaped)
+  [PASS] Brute force: 5 failures lock account even for correct password
+  [PASS] Security headers present
+  [PASS] Logs contain no passwords/contents
+
+==============================================================================
+SUMMARY: 58/58 checks passed
+==============================================================================

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Admin Console - SDMS{% endblock %}
+{% block body %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Admin Console</h1>
+    <p class="page-subtitle">Manage user accounts and verify stored ciphertext integrity without accessing plaintext.</p>
+  </div>
+  <a href="{{ url_for('audit_view') }}" class="btn btn-outline btn-sm">View Audit Log</a>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">01</span>
+      Users
+    </h2>
+    <span class="badge badge-neutral">{{ users|length }} account{{ '' if users|length == 1 else 's' }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Active</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u['id'] }}</td>
+          <td class="fw-600">{{ u['username'] }}</td>
+          <td><span class="badge {{ 'badge-blue' if u['role'] == 'admin' else 'badge-neutral' }}">{{ u['role'] }}</span></td>
+          <td>
+            {% if u['active'] %}
+            <span class="badge badge-ok">yes</span>
+            {% else %}
+            <span class="badge badge-bad">DISABLED</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u['id'] != g.user['id'] %}
+            <form method="post" action="{{ url_for('toggle_user', uid=u['id']) }}" class="inline-form">
+              {{ csrf_field() }}
+              <button type="submit" class="btn {{ 'btn-danger-outline' if u['active'] else 'btn-primary' }} btn-sm">
+                {{ 'Disable' if u['active'] else 'Enable' }}
+              </button>
+            </form>
+            {% else %}
+            <span class="text-muted text-sm">Current session</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">02</span>
+      Stored Documents (Metadata Only)
+    </h2>
+    <form method="post" action="{{ url_for('admin_integrity') }}" class="inline-form">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-primary btn-sm">Run ciphertext integrity scan</button>
+    </form>
+  </div>
+
+  <div class="info-callout mb-md">
+    <span class="info-callout-icon" aria-hidden="true">i</span>
+    <div>Admins cannot read document contents or encrypted filenames; only metadata and ciphertext SHA-256 verification are exposed.</div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Owner</th>
+          <th>Size</th>
+          <th>Ver.</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in docs %}
+        <tr>
+          <td><code>{{ d['id'] }}</code></td>
+          <td class="fw-600">{{ d['owner'] }}</td>
+          <td>{{ d['size'] }} B</td>
+          <td>v{{ d['version'] }}</td>
+          <td>{{ d['created_at']|dt }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-muted">No documents stored yet.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Audit Log - SDMS{% endblock %}
+{% block body %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tamper-Evident Audit Log</h1>
+    <p class="page-subtitle">Cryptographically chained via HMAC-SHA256 and external head anchor verification.</p>
+  </div>
+  <a href="{{ url_for('admin') }}" class="btn btn-outline btn-sm">Back to Admin Console</a>
+</div>
+
+<section class="card">
+  <div class="alert {{ 'alert-ok' if status.ok else 'alert-bad' }} mb-0">
+    <div>
+      <div class="fw-600">
+        Audit log integrity:
+        {% if status.ok %}
+        <span class="ok">OK</span>
+        {% else %}
+        <span class="bad">TAMPERING DETECTED</span>
+        {% endif %}
+      </div>
+      <div class="mt-sm">
+        {{ status.reason }} &middot; entries verified: {{ status.checked }}
+        {% if status.bad_seq %} &middot; first bad entry: #{{ status.bad_seq }}{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if susp %}
+  <div class="alert alert-warn mt-md mb-0">
+    <div>
+      <b>Accounts with 3+ failed/denied events:</b>
+      {% for s in susp %}{{ s['actor'] }} ({{ s['n'] }}) {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="section-num">01</span>
+      Security Event Trail
+    </h2>
+    <span class="badge badge-neutral">Latest {{ rows|length }} entries</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Time (UTC)</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>IP</th>
+          <th>Outcome</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r['seq'] }}</td>
+          <td>{{ r['ts'] }}</td>
+          <td class="fw-600">{{ r['actor'] }}</td>
+          <td><code>{{ r['action'] }}</code></td>
+          <td><code>{{ r['target'] }}</code></td>
+          <td>{{ r['ip'] }}</td>
+          <td>
+            <span class="badge {{ 'badge-ok' if r['outcome'] == 'ok' else 'badge-bad' }}">{{ r['outcome'] }}</span>
+          </td>
+          <td>{{ r['detail'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
